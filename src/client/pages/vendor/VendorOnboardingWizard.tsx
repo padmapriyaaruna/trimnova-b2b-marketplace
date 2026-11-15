@@ -133,50 +133,50 @@ const PLANS: Array<{
   features: string[];
   warning?: string;
 }> = [
-  {
-    id: "ELITE",
-    name: "ELITE PLAN",
-    price: 24999,
-    icon: <Star className="w-7 h-7 text-white" fill="white" />,
-    gradient: "from-indigo-600 to-purple-600",
-    borderColor: "border-indigo-500",
-    badgeColor: "bg-indigo-600",
-    features: [
-      "Dedicated Marketing Support",
-      "Official Verified Supplier Stamp",
-      "High-Priority Logo Visibility",
-      "Full Analytics & Dashboard",
-      "Priority Approver Access",
-    ],
-  },
-  {
-    id: "GOLD",
-    name: "GOLD PLAN",
-    price: 14999,
-    icon: <Award className="w-7 h-7 text-amber-900" />,
-    gradient: "from-amber-400 to-yellow-500",
-    borderColor: "border-amber-400",
-    badgeColor: "bg-amber-500",
-    features: [
-      "Verified Supplier Stamp",
-      "Standard Logo Visibility",
-      "Full Analytics Dashboard",
-      "No Dedicated Marketing",
-    ],
-  },
-  {
-    id: "BASIC",
-    name: "BASIC PLAN",
-    price: 4999,
-    icon: <Shield className="w-7 h-7 text-slate-500" />,
-    gradient: "from-slate-200 to-slate-300",
-    borderColor: "border-slate-400",
-    badgeColor: "bg-slate-500",
-    features: ["Basic Dashboard Access", "Standard API Access"],
-    warning:
-      "No Verification & No Logo Visibility (Logo section hidden entirely in procurement catalog)",
-  },
-];
+    {
+      id: "ELITE",
+      name: "ELITE PLAN",
+      price: 24999,
+      icon: <Star className="w-7 h-7 text-white" fill="white" />,
+      gradient: "from-indigo-600 to-purple-600",
+      borderColor: "border-indigo-500",
+      badgeColor: "bg-indigo-600",
+      features: [
+        "Dedicated Marketing Support",
+        "Official Verified Supplier Stamp",
+        "High-Priority Logo Visibility",
+        "Full Analytics & Dashboard",
+        "Priority Approver Access",
+      ],
+    },
+    {
+      id: "GOLD",
+      name: "GOLD PLAN",
+      price: 14999,
+      icon: <Award className="w-7 h-7 text-amber-900" />,
+      gradient: "from-amber-400 to-yellow-500",
+      borderColor: "border-amber-400",
+      badgeColor: "bg-amber-500",
+      features: [
+        "Verified Supplier Stamp",
+        "Standard Logo Visibility",
+        "Full Analytics Dashboard",
+        "No Dedicated Marketing",
+      ],
+    },
+    {
+      id: "BASIC",
+      name: "BASIC PLAN",
+      price: 4999,
+      icon: <Shield className="w-7 h-7 text-slate-500" />,
+      gradient: "from-slate-200 to-slate-300",
+      borderColor: "border-slate-400",
+      badgeColor: "bg-slate-500",
+      features: ["Basic Dashboard Access", "Standard API Access"],
+      warning:
+        "No Verification & No Logo Visibility (Logo section hidden entirely in procurement catalog)",
+    },
+  ];
 
 // ─── API fns ──────────────────────────────────────────────────────────────────
 async function apiPost<T>(url: string, body: unknown): Promise<T> {
@@ -513,9 +513,8 @@ function Module1KYC({
 
       {/* PAN Verification */}
       <div
-        className={`bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.07),0_4px_16px_rgba(0,0,0,0.05)] p-6 transition-opacity ${
-          !gstVerified ? "opacity-50 pointer-events-none" : ""
-        }`}
+        className={`bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.07),0_4px_16px_rgba(0,0,0,0.05)] p-6 transition-opacity ${!gstVerified ? "opacity-50 pointer-events-none" : ""
+          }`}
       >
         <h3 className="text-base font-semibold text-slate-800 mb-4 flex items-center gap-2">
           <FileText className="w-4 h-4 text-[#4F46E5]" />
@@ -634,11 +633,10 @@ function Module1KYC({
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
           onClick={() => fileRef.current?.click()}
-          className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-colors ${
-            dragOver
-              ? "border-[#4F46E5] bg-indigo-50"
-              : "border-slate-200 hover:border-indigo-300 hover:bg-slate-50"
-          }`}
+          className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-colors ${dragOver
+            ? "border-[#4F46E5] bg-indigo-50"
+            : "border-slate-200 hover:border-indigo-300 hover:bg-slate-50"
+            }`}
         >
           <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-slate-600">
@@ -693,13 +691,13 @@ function Module1KYC({
                     )}
                   {(cert.status === "REJECTED" ||
                     cert.status === "ON_HOLD") && (
-                    <button
-                      onClick={() => fileRef.current?.click()}
-                      className="mt-2 text-xs font-semibold text-[#4F46E5] hover:text-indigo-800"
-                    >
-                      ↑ Re-upload Certificate
-                    </button>
-                  )}
+                      <button
+                        onClick={() => fileRef.current?.click()}
+                        className="mt-2 text-xs font-semibold text-[#4F46E5] hover:text-indigo-800"
+                      >
+                        ↑ Re-upload Certificate
+                      </button>
+                    )}
                 </div>
                 <button
                   onClick={() =>
@@ -800,17 +798,15 @@ function Module2Plans({
             <div
               key={plan.id}
               onClick={() => onSelect(plan.id)}
-              className={`relative rounded-2xl cursor-pointer transition-all overflow-hidden ${
-                isSelected
-                  ? `ring-2 ring-offset-2 ${
-                      plan.id === "ELITE"
-                        ? "ring-indigo-500"
-                        : plan.id === "GOLD"
-                        ? "ring-amber-400"
-                        : "ring-slate-400"
-                    } shadow-lg scale-[1.02]`
-                  : "shadow-[0_1px_3px_rgba(0,0,0,0.07),0_4px_16px_rgba(0,0,0,0.05)] hover:shadow-md"
-              }`}
+              className={`relative rounded-2xl cursor-pointer transition-all overflow-hidden ${isSelected
+                ? `ring-2 ring-offset-2 ${plan.id === "ELITE"
+                  ? "ring-indigo-500"
+                  : plan.id === "GOLD"
+                    ? "ring-amber-400"
+                    : "ring-slate-400"
+                } shadow-lg scale-[1.02]`
+                : "shadow-[0_1px_3px_rgba(0,0,0,0.07),0_4px_16px_rgba(0,0,0,0.05)] hover:shadow-md"
+                }`}
             >
               {/* Card Header Gradient */}
               <div
@@ -818,35 +814,31 @@ function Module2Plans({
               >
                 <div>
                   <p
-                    className={`text-xs font-bold tracking-widest ${
-                      isElite ? "text-indigo-100" : "text-slate-600"
-                    }`}
+                    className={`text-xs font-bold tracking-widest ${isElite ? "text-indigo-100" : "text-slate-600"
+                      }`}
                   >
                     {plan.name}
                   </p>
                   <p
-                    className={`text-2xl font-extrabold mt-1 ${
-                      isElite ? "text-white" : "text-slate-800"
-                    }`}
+                    className={`text-2xl font-extrabold mt-1 ${isElite ? "text-white" : "text-slate-800"
+                      }`}
                   >
                     {formatINR(plan.price)}
                     <span
-                      className={`text-sm font-normal ml-1 ${
-                        isElite ? "text-indigo-200" : "text-slate-500"
-                      }`}
+                      className={`text-sm font-normal ml-1 ${isElite ? "text-indigo-200" : "text-slate-500"
+                        }`}
                     >
                       /yr
                     </span>
                   </p>
                 </div>
                 <div
-                  className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                    isElite
-                      ? "bg-white/20"
-                      : plan.id === "GOLD"
+                  className={`w-12 h-12 rounded-full flex items-center justify-center ${isElite
+                    ? "bg-white/20"
+                    : plan.id === "GOLD"
                       ? "bg-amber-100"
                       : "bg-slate-100"
-                  }`}
+                    }`}
                 >
                   {plan.icon}
                 </div>
@@ -994,14 +986,12 @@ function Module3Payment({
             {/* Toggle */}
             <button
               onClick={() => setTrimInstaEnabled((v) => !v)}
-              className={`relative w-16 h-8 rounded-full transition-colors ${
-                trimInstaEnabled ? "bg-[#4F46E5]" : "bg-slate-200"
-              }`}
+              className={`relative w-16 h-8 rounded-full transition-colors ${trimInstaEnabled ? "bg-[#4F46E5]" : "bg-slate-200"
+                }`}
             >
               <span
-                className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow transition-transform ${
-                  trimInstaEnabled ? "translate-x-9" : "translate-x-1"
-                }`}
+                className={`absolute top-1 w-6 h-6 bg-white rounded-full shadow transition-transform ${trimInstaEnabled ? "translate-x-9" : "translate-x-1"
+                  }`}
               />
             </button>
           </div>
@@ -1052,9 +1042,8 @@ function Module3Payment({
 
           {/* Dual Delivery Info Banner */}
           <div
-            className={`mt-4 flex items-start gap-3 bg-[#4F46E5]/10 border border-[#4F46E5]/20 rounded-xl px-4 py-3 ${
-              !trimInstaEnabled ? "opacity-60" : ""
-            }`}
+            className={`mt-4 flex items-start gap-3 bg-[#4F46E5]/10 border border-[#4F46E5]/20 rounded-xl px-4 py-3 ${!trimInstaEnabled ? "opacity-60" : ""
+              }`}
           >
             <Info className="w-4 h-4 text-[#4F46E5] flex-shrink-0 mt-0.5" />
             <p className="text-xs text-indigo-700">
@@ -1243,13 +1232,12 @@ export default function VendorOnboardingWizard() {
                 key={idx}
                 onClick={() => !isLocked && setActiveModule(idx)}
                 disabled={isLocked}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                  isActive
-                    ? "bg-[#4F46E5] text-white shadow-sm"
-                    : isCompleted
+                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${isActive
+                  ? "bg-[#4F46E5] text-white shadow-sm"
+                  : isCompleted
                     ? "text-emerald-600 hover:bg-emerald-50"
                     : "text-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed"
-                }`}
+                  }`}
               >
                 {isCompleted && !isActive && (
                   <CheckCircle2 className="w-4 h-4 text-emerald-500" />

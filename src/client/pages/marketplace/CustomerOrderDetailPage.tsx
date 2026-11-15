@@ -34,8 +34,10 @@ interface LineItem {
   productName: string;
   sku: string;
   qty: number;
+  returnedQty?: number; // already-returned units
   unitPrice: number;
   gstRate: number;
+  gstAmount?: number;  // total GST for the full line (qty × unitPrice × gstRate/100)
 }
 
 interface SubOrder {
@@ -97,7 +99,7 @@ const MOCK_ORDER: OrderDetail = {
         { location: 'Mumbai - Andheri',    status: 'Delivered — Signed by Ravi Sharma', timestamp: '2026-10-25 14:22' },
       ],
       lineItems: [
-        { id: 'li1', productName: 'High-Tenacity Bonded Poly Thread Tex-40', sku: 'THR-HTP-120', qty: 500, unitPrice: 2.10, gstRate: 12 },
+        { id: 'li1', productName: 'High-Tenacity Bonded Poly Thread Tex-40', sku: 'THR-HTP-120', qty: 500, returnedQty: 0, unitPrice: 2.10, gstRate: 12, gstAmount: 500 * 2.10 * 0.12 },
       ],
       returnDeadlineDays: 3,
       returnWindowDaysTotal: 7,
@@ -125,8 +127,8 @@ const MOCK_ORDER: OrderDetail = {
         { location: 'Andheri Delivery Hub',status: 'Out for delivery',        timestamp: '2026-10-28 09:00' },
       ],
       lineItems: [
-        { id: 'li2', productName: 'Woven Damask Brand Labels 30×20mm',  sku: 'LBL-WDM-001',  qty: 1000, unitPrice: 2.50, gstRate: 5 },
-        { id: 'li3', productName: 'Barcode Hang Tag 90×55mm',           sku: 'TAG-BHT-9055', qty: 500,  unitPrice: 0.65, gstRate: 5 },
+        { id: 'li2', productName: 'Woven Damask Brand Labels 30×20mm',  sku: 'LBL-WDM-001',  qty: 1000, returnedQty: 0, unitPrice: 2.50, gstRate: 5, gstAmount: 1000 * 2.50 * 0.05 },
+        { id: 'li3', productName: 'Barcode Hang Tag 90×55mm',           sku: 'TAG-BHT-9055', qty: 500,  returnedQty: 0, unitPrice: 0.65, gstRate: 5, gstAmount: 500 * 0.65 * 0.05 },
       ],
       returnDeadlineDays: 0,
       returnWindowDaysTotal: 7,
@@ -148,7 +150,7 @@ const MOCK_ORDER: OrderDetail = {
       ],
       trackingEvents: [],
       lineItems: [
-        { id: 'li4', productName: 'Antique Brass Teeth Zipper #5 — 50cm', sku: 'ZIP-ABR-5M', qty: 200, unitPrice: 8.90, gstRate: 12 },
+        { id: 'li4', productName: 'Antique Brass Teeth Zipper #5 — 50cm', sku: 'ZIP-ABR-5M', qty: 200, returnedQty: 0, unitPrice: 8.90, gstRate: 12, gstAmount: 200 * 8.90 * 0.12 },
       ],
       returnDeadlineDays: 0,
       returnWindowDaysTotal: 7,
@@ -223,34 +225,120 @@ function ReturnCountdown({ daysLeft, totalDays, status }: { daysLeft: number; to
 }
 
 /* ─── RMA Drawer ─────────────────────────────────────────────────────────── */
-type RmaReason = 'WRONG_PRODUCT' | 'DAMAGED' | 'QUALITY_ISSUE' | 'NOT_AS_DESCRIBED' | 'EXCESS_QTY' | 'OTHER';
+type RmaReason = 'QUALITY_DEFECT' | 'DAMAGED_IN_TRANSIT' | 'QUALITY_ISSUE' | 'NOT_AS_DESCRIBED' | 'WRONG_ITEM_SHIPPED' | 'QUANTITY_MISMATCH' | 'BUYER_CHANGED_MIND' | 'OTHER';
 
 const RMA_REASONS: { key: RmaReason; label: string }[] = [
-  { key: 'WRONG_PRODUCT',     label: 'Wrong Product Received' },
-  { key: 'DAMAGED',           label: 'Product Damaged in Transit' },
-  { key: 'QUALITY_ISSUE',     label: 'Quality / Defect Issue' },
-  { key: 'NOT_AS_DESCRIBED',  label: 'Not As Described (Product Page Mismatch)' },
-  { key: 'EXCESS_QTY',        label: 'Excess Quantity Received' },
-  { key: 'OTHER',             label: 'Other (specify in description)' },
+  { key: 'QUALITY_DEFECT',     label: 'Quality / Defect Issue' },
+  { key: 'DAMAGED_IN_TRANSIT', label: 'Damaged in Transit' },
+  { key: 'WRONG_ITEM_SHIPPED', label: 'Wrong Product Received' },
+  { key: 'NOT_AS_DESCRIBED',   label: 'Not As Described' },
+  { key: 'QUANTITY_MISMATCH',  label: 'Quantity Mismatch' },
+  { key: 'BUYER_CHANGED_MIND', label: 'Buyer Changed Mind' },
+  { key: 'OTHER',              label: 'Other (specify in description)' },
 ];
+
+interface LineItemReturn {
+  lineItemId: string;
+  returnQty: number;  // 0 = not returning this item
+}
 
 interface RmaDrawerProps { subOrder: SubOrder; onClose: () => void; onSubmit: (subOrderId: string) => void }
 
 function RmaDrawer({ subOrder, onClose, onSubmit }: RmaDrawerProps) {
-  const [reason, setReason]       = useState<RmaReason>('QUALITY_ISSUE');
+  const [reason, setReason]       = useState<RmaReason>('QUALITY_DEFECT');
   const [description, setDesc]    = useState('');
   const [files, setFiles]         = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError]         = useState<string | null>(null);
+
+  // Per-line-item return qty state
+  const [lineReturns, setLineReturns] = useState<Record<string, number>>(
+    Object.fromEntries(subOrder.lineItems.map((li) => [li.id, 0]))
+  );
+
+  // Which line item to submit (must select exactly 1 line at a time)
+  // Find the line with the highest returnQty as the selected one
+  const selectedLine = subOrder.lineItems.reduce<LineItem | null>((best, li) => {
+    const qty = lineReturns[li.id] ?? 0;
+    if (qty > 0 && (!best || qty > (lineReturns[best.id] ?? 0))) return li;
+    return best;
+  }, null);
+
+  function setQty(lineItemId: string, delta: number) {
+    setLineReturns(prev => {
+      const li = subOrder.lineItems.find(l => l.id === lineItemId)!;
+      const maxReturnable = li.qty - (li.returnedQty ?? 0);
+      const next = Math.max(0, Math.min(maxReturnable, (prev[lineItemId] ?? 0) + delta));
+      return { ...prev, [lineItemId]: next };
+    });
+  }
+
+  function setQtyDirect(lineItemId: string, val: number) {
+    setLineReturns(prev => {
+      const li = subOrder.lineItems.find(l => l.id === lineItemId)!;
+      const maxReturnable = li.qty - (li.returnedQty ?? 0);
+      const next = Math.max(0, Math.min(maxReturnable, isNaN(val) ? 0 : val));
+      return { ...prev, [lineItemId]: next };
+    });
+  }
+
+  // Refund preview for a given line + returnQty
+  function calcEstimate(li: LineItem, retQty: number): number {
+    if (retQty <= 0) return 0;
+    const unitPrice = li.unitPrice;
+    const gstTotal = li.gstAmount ?? (li.qty * li.unitPrice * li.gstRate / 100);
+    const proportionalGst = (retQty / li.qty) * gstTotal;
+    return retQty * unitPrice + proportionalGst;
+  }
+
+  // Total estimated refund across all lines
+  const totalEstimate = subOrder.lineItems.reduce((sum, li) => {
+    return sum + calcEstimate(li, lineReturns[li.id] ?? 0);
+  }, 0);
+
+  const anyQtySelected = Object.values(lineReturns).some(q => q > 0);
 
   function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
     if (e.target.files) setFiles(Array.from(e.target.files));
   }
 
-  function handleSubmit() {
-    if (!description.trim()) return;
+  async function handleSubmit() {
+    if (!description.trim() || !selectedLine || !anyQtySelected) return;
+    setError(null);
     setSubmitting(true);
-    setTimeout(() => { setSubmitting(false); onSubmit(subOrder.id); }, 1200);
+
+    const lineItemId = selectedLine.id;
+    const returnQty  = lineReturns[lineItemId] ?? 0;
+
+    try {
+      const res = await fetch('/api/v1/returns', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subOrderId: subOrder.id,
+          lineItemId,
+          returnQty,
+          reason,
+          description: description.trim(),
+          evidenceUrls: [],  // File upload handled separately via upload endpoint
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error ?? `Request failed (${res.status})`);
+        return;
+      }
+      onSubmit(subOrder.id);
+    } catch (err: any) {
+      setError(err.message ?? 'Network error');
+    } finally {
+      setSubmitting(false);
+    }
   }
+
+  const formatINR = (val: number) =>
+    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2 }).format(val);
 
   return (
     <>
@@ -261,7 +349,7 @@ function RmaDrawer({ subOrder, onClose, onSubmit }: RmaDrawerProps) {
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 bg-[#0F172A] flex-shrink-0">
           <div>
-            <h2 className="font-black text-white">Initiate RMA Return</h2>
+            <h2 className="font-black text-white">Initiate Return</h2>
             <p className="text-slate-400 text-sm mt-0.5">{subOrder.subOrderNo} · {subOrder.vendorName}</p>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
@@ -271,6 +359,104 @@ function RmaDrawer({ subOrder, onClose, onSubmit }: RmaDrawerProps) {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+
+          {/* Line items with qty stepper */}
+          <div>
+            <label className="text-sm font-bold text-slate-700 block mb-3">
+              Select Return Quantity *
+              <span className="text-xs font-normal text-slate-400 ml-2">(only the returned qty is refunded — pricing slab unchanged)</span>
+            </label>
+            <div className="space-y-3">
+              {subOrder.lineItems.map((li) => {
+                const maxReturnable = li.qty - (li.returnedQty ?? 0);
+                const retQty = lineReturns[li.id] ?? 0;
+                const estimate = calcEstimate(li, retQty);
+                return (
+                  <div key={li.id} className={`p-4 rounded-xl border-2 transition-all ${
+                    retQty > 0 ? 'border-[#4F46E5] bg-[#4F46E5]/5' : 'border-slate-200'
+                  }`}>
+                    <div className="flex items-start justify-between gap-3 mb-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-slate-800 line-clamp-2">{li.productName}</p>
+                        <p className="text-xs text-slate-400 font-mono mt-0.5">
+                          {li.sku} · Ordered: {li.qty}
+                          {(li.returnedQty ?? 0) > 0 && (
+                            <span className="text-orange-500"> · Already returned: {li.returnedQty}</span>
+                          )}
+                          {maxReturnable <= 0 && (
+                            <span className="text-red-500 ml-1 font-bold"> (fully returned)</span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Qty stepper */}
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-slate-500 font-medium">Return qty:</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setQty(li.id, -1)}
+                          disabled={retQty <= 0 || maxReturnable <= 0}
+                          className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed font-bold"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          value={retQty}
+                          min={0}
+                          max={maxReturnable}
+                          disabled={maxReturnable <= 0}
+                          onChange={e => setQtyDirect(li.id, parseInt(e.target.value, 10))}
+                          className="w-16 text-center font-mono font-bold text-slate-900 border border-slate-200 rounded-lg py-1.5 text-sm focus:outline-none focus:border-[#4F46E5] disabled:opacity-40"
+                        />
+                        <button
+                          onClick={() => setQty(li.id, 1)}
+                          disabled={retQty >= maxReturnable || maxReturnable <= 0}
+                          className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed font-bold"
+                        >
+                          +
+                        </button>
+                        <span className="text-xs text-slate-400 ml-1">/ {maxReturnable} max</span>
+                      </div>
+                    </div>
+
+                    {/* Per-line refund preview */}
+                    {retQty > 0 && (
+                      <div className="mt-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs">
+                        <div className="flex justify-between text-slate-600">
+                          <span>{retQty} × {formatINR(li.unitPrice)}</span>
+                          <span>{formatINR(retQty * li.unitPrice)}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-500">
+                          <span>GST ({li.gstRate}%) proportional</span>
+                          <span>{formatINR(estimate - retQty * li.unitPrice)}</span>
+                        </div>
+                        <div className="flex justify-between font-bold text-emerald-700 border-t border-emerald-200 mt-1.5 pt-1.5">
+                          <span>Est. refund</span>
+                          <span>{formatINR(estimate)}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Total refund preview */}
+          {totalEstimate > 0 && (
+            <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl">
+              <p className="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-2">
+                Estimated Refund (subject to inspection)
+              </p>
+              <p className="font-mono font-black text-2xl text-emerald-700">{formatINR(totalEstimate)}</p>
+              <p className="text-xs text-emerald-600 mt-1">
+                Refunded to your original payment method within 5–7 business days after approval.
+              </p>
+            </div>
+          )}
+
           {/* Return Reason */}
           <div>
             <label className="text-sm font-bold text-slate-700 block mb-2">Return Reason *</label>
@@ -296,7 +482,7 @@ function RmaDrawer({ subOrder, onClose, onSubmit }: RmaDrawerProps) {
               rows={4}
               value={description}
               onChange={e => setDesc(e.target.value)}
-              placeholder="Describe the issue in detail. Include batch numbers, affected quantities, and any quality parameters that were not met…"
+              placeholder="Describe the issue in detail. Include batch numbers, affected quantities, and quality parameters that were not met…"
               className="w-full input-field resize-none text-sm"
             />
           </div>
@@ -324,39 +510,27 @@ function RmaDrawer({ subOrder, onClose, onSubmit }: RmaDrawerProps) {
               </div>
             )}
           </div>
-
-          {/* Items to return */}
-          <div>
-            <label className="text-sm font-bold text-slate-700 block mb-2">Items to Return</label>
-            <div className="space-y-2">
-              {subOrder.lineItems.map(line => (
-                <div key={line.id} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <input type="checkbox" defaultChecked className="w-4 h-4 accent-[#4F46E5] rounded" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-700 line-clamp-1">{line.productName}</p>
-                    <p className="text-xs text-slate-400">{line.sku}</p>
-                  </div>
-                  <span className="text-sm font-bold text-slate-700">Qty: {line.qty}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-slate-100 flex-shrink-0 space-y-3">
+          {error && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium">
+              ⚠ {error}
+            </div>
+          )}
           <p className="text-xs text-slate-400 text-center">
-            RMA requests are reviewed within 24 hours. A return label will be emailed upon approval.
+            Returns are reviewed within 24 hours. Refund is auto-calculated and issued upon Admin approval.
           </p>
           <button
             onClick={handleSubmit}
-            disabled={!description.trim() || submitting}
+            disabled={!description.trim() || !anyQtySelected || submitting}
             className="btn-primary w-full justify-center py-4 text-base disabled:opacity-50"
           >
             {submitting ? (
               <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Submitting…</>
             ) : (
-              <><RotateCcw className="w-5 h-5" /> Submit RMA Return Request</>
+              <><RotateCcw className="w-5 h-5" /> Submit Return Request {totalEstimate > 0 && `· ${formatINR(totalEstimate)}`}</>
             )}
           </button>
         </div>

@@ -3,11 +3,19 @@
  *
  * RMA (Return Merchandise Authorization) lifecycle:
  *   Customer initiates → Vendor/Admin inspects → Admin resolves (REFUND | REPLACEMENT)
+ *
+ * Partial Return Rules:
+ *   - Customer picks returnQty per line item (≤ qty - returnedQty)
+ *   - Pricing slab is NOT re-priced for remaining qty (business rule)
+ *   - estimatedRefund = returnQty × unitPrice + (returnQty / qty) × gstAmount
+ *   - On REFUND_APPROVED: Razorpay partial refund fires automatically
+ *   - OrderLineItem.returnedQty is incremented atomically
  */
 
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import Decimal from 'decimal.js';
+import Razorpay from 'razorpay';
 import {
   ReturnReason,
   RmaStatus,
@@ -24,12 +32,23 @@ Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
 
 const router = Router();
 
+// ─── Razorpay Instance ────────────────────────────────────────────────────────
+
+function getRazorpay(): Razorpay {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) throw new Error('Razorpay credentials not configured');
+  return new Razorpay({ key_id: keyId, key_secret: keySecret });
+}
+
 // ─── Zod Schemas ─────────────────────────────────────────────────────────────
 
 const InitiateRmaSchema = z.object({
-  subOrderId: z.string().min(1),
-  reason: z.nativeEnum(ReturnReason),
-  description: z.string().max(2000).optional(),
+  subOrderId:   z.string().min(1),
+  lineItemId:   z.string().min(1),
+  returnQty:    z.number().int().positive(),
+  reason:       z.nativeEnum(ReturnReason),
+  description:  z.string().max(2000).optional(),
   evidenceUrls: z.array(z.string().url()).max(10).optional().default([]),
 });
 
@@ -46,8 +65,8 @@ const InspectRmaSchema = z.object({
 
 const ResolveRmaSchema = z.object({
   resolutionType: z.enum(['REFUND', 'REPLACEMENT']),
-  resolutionAmt: z.number().positive().optional(), // required for REFUND
   notes: z.string().optional(),
+  // resolutionAmt is now auto-calculated from rma.estimatedRefund — not required from caller
 });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -90,12 +109,31 @@ async function getReturnPolicyDays(): Promise<number> {
   return config ? parseInt(config.value, 10) || 10 : 10;
 }
 
+/**
+ * Calculate refund amount for a quantity-based partial return.
+ * Formula: returnQty × unitPrice + (returnQty / qty) × gstAmount
+ * Uses Decimal.js — no floating point.
+ */
+function calcPartialRefund(params: {
+  returnQty: number;
+  qty: number;
+  unitPrice: Decimal;
+  gstAmount: Decimal;
+}): Decimal {
+  const rQty = new Decimal(params.returnQty);
+  const totalQty = new Decimal(params.qty);
+
+  const unitRefund = rQty.times(params.unitPrice);
+  const proportionalGst = rQty.dividedBy(totalQty).times(params.gstAmount);
+
+  return unitRefund.plus(proportionalGst).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+}
+
 // ─── Routes ──────────────────────────────────────────────────────────────────
 
 /**
  * POST /
- * Customer: initiate an RMA request.
- * Validates return window: current_time <= deliveredAt + returnPolicyDays
+ * Customer: initiate a quantity-based RMA request on a specific line item.
  */
 router.post('/', auth, requireRoles.customer, async (req: Request, res: Response): Promise<void> => {
   const parsed = InitiateRmaSchema.safeParse(req.body);
@@ -104,13 +142,13 @@ router.post('/', auth, requireRoles.customer, async (req: Request, res: Response
     return;
   }
 
-  const { subOrderId, reason, description, evidenceUrls } = parsed.data;
+  const { subOrderId, lineItemId, returnQty, reason, description, evidenceUrls } = parsed.data;
 
   try {
     const customer = await prisma.customer.findUnique({ where: { userId: req.user!.id } });
     if (!customer) { res.status(404).json({ success: false, error: 'Customer profile not found' }); return; }
 
-    // Fetch sub-order with ownership check via order
+    // Fetch sub-order with ownership check
     const subOrder = await prisma.subOrder.findFirst({
       where: {
         id: subOrderId,
@@ -119,6 +157,7 @@ router.post('/', auth, requireRoles.customer, async (req: Request, res: Response
       include: {
         order: { select: { id: true, orderNumber: true } },
         vendor: { select: { id: true, userId: true, companyName: true } },
+        lineItems: true,
         rmaRequests: { where: { status: { not: RmaStatus.CLOSED } } },
       },
     });
@@ -151,21 +190,49 @@ router.post('/', auth, requireRoles.customer, async (req: Request, res: Response
     if (new Date() > returnDeadline) {
       res.status(400).json({
         success: false,
-        error: `Return window has closed. Returns must be initiated within ${returnPolicyDays} days of delivery. Deadline was ${returnDeadline.toISOString()}`,
+        error: `Return window has closed. Returns must be initiated within ${returnPolicyDays} days of delivery.`,
         returnDeadline: returnDeadline.toISOString(),
       });
       return;
     }
 
-    // Prevent duplicate open RMA
-    if (subOrder.rmaRequests.length > 0) {
-      res.status(409).json({
+    // Find the specific line item
+    const lineItem = subOrder.lineItems.find((li) => li.id === lineItemId);
+    if (!lineItem) {
+      res.status(404).json({ success: false, error: 'Line item not found in this sub-order' });
+      return;
+    }
+
+    // Validate returnQty ≤ remaining returnable qty
+    const returnableQty = lineItem.quantity - lineItem.returnedQty;
+    if (returnQty > returnableQty) {
+      res.status(400).json({
         success: false,
-        error: 'An open RMA already exists for this sub-order',
-        existingRmaId: subOrder.rmaRequests[0].id,
+        error: `Cannot return ${returnQty} units. Only ${returnableQty} units are eligible for return (ordered: ${lineItem.quantity}, already returned: ${lineItem.returnedQty}).`,
       });
       return;
     }
+
+    // Prevent duplicate open RMA for the SAME line item
+    const duplicateRma = subOrder.rmaRequests.find(
+      (r: any) => r.lineItemId === lineItemId && r.status !== RmaStatus.CLOSED && r.status !== RmaStatus.REJECTED
+    );
+    if (duplicateRma) {
+      res.status(409).json({
+        success: false,
+        error: 'An open RMA already exists for this line item',
+        existingRmaId: (duplicateRma as any).id,
+      });
+      return;
+    }
+
+    // Auto-calculate estimated refund
+    const estimatedRefund = calcPartialRefund({
+      returnQty,
+      qty: lineItem.quantity,
+      unitPrice: new Decimal(lineItem.unitPrice.toString()),
+      gstAmount: new Decimal(lineItem.gstAmount.toString()),
+    });
 
     // Create RMA and put sub-order on EXCEPTION_HOLD (atomic)
     const rma = await prisma.$transaction(async (tx) => {
@@ -175,6 +242,9 @@ router.post('/', auth, requireRoles.customer, async (req: Request, res: Response
         data: {
           rmaNumber,
           subOrderId,
+          lineItemId,
+          returnQty,
+          estimatedRefund: estimatedRefund.toFixed(2),
           reason,
           description,
           evidenceUrls: evidenceUrls ?? [],
@@ -201,8 +271,8 @@ router.post('/', auth, requireRoles.customer, async (req: Request, res: Response
           subOrder.vendor.userId,
           NotificationType.RETURN_INITIATED,
           `Return request initiated for ${subOrder.subOrderNumber}`,
-          `Customer has initiated a return for sub-order ${subOrder.subOrderNumber}. Reason: ${reason}. RMA: ${rma.rmaNumber}`,
-          { rmaId: rma.id, subOrderId }
+          `Customer has initiated a return for ${lineItem.productName} (${returnQty} units). Reason: ${reason}. RMA: ${rma.rmaNumber}`,
+          { rmaId: rma.id, subOrderId, lineItemId, returnQty }
         );
       }
     } catch (notifyErr) {
@@ -211,8 +281,11 @@ router.post('/', auth, requireRoles.customer, async (req: Request, res: Response
 
     res.status(201).json({
       success: true,
-      data: rma,
-      message: `RMA ${rma.rmaNumber} initiated. Our team will contact you within 24 hours.`,
+      data: {
+        ...rma,
+        estimatedRefund: estimatedRefund.toFixed(2),
+      },
+      message: `RMA ${rma.rmaNumber} initiated for ${returnQty} unit(s) of ${lineItem.productName}. Estimated refund: ₹${estimatedRefund.toFixed(2)} (subject to inspection).`,
     });
   } catch (err) {
     console.error('[POST /returns]', err);
@@ -222,7 +295,7 @@ router.post('/', auth, requireRoles.customer, async (req: Request, res: Response
 
 /**
  * GET /
- * Customer: list own RMA requests.
+ * Customer: list own RMA requests with line item info.
  */
 router.get('/', auth, requireRoles.customer, async (req: Request, res: Response): Promise<void> => {
   try {
@@ -232,12 +305,18 @@ router.get('/', auth, requireRoles.customer, async (req: Request, res: Response)
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Number(req.query.limit) || 20);
     const skip = (page - 1) * limit;
+    const statusFilter = req.query.status as string | undefined;
+
+    const whereClause: any = {
+      subOrder: { order: { customerId: customer.id } },
+    };
+    if (statusFilter && statusFilter !== 'ALL') {
+      whereClause.status = statusFilter as RmaStatus;
+    }
 
     const [rmas, total] = await Promise.all([
       prisma.rmaRequest.findMany({
-        where: {
-          subOrder: { order: { customerId: customer.id } },
-        },
+        where: whereClause,
         include: {
           subOrder: {
             select: {
@@ -247,14 +326,21 @@ router.get('/', auth, requireRoles.customer, async (req: Request, res: Response)
               vendor: { select: { companyName: true } },
             },
           },
+          lineItem: {
+            select: {
+              productName: true,
+              sku: true,
+              quantity: true,
+              unitPrice: true,
+              gstAmount: true,
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
       }),
-      prisma.rmaRequest.count({
-        where: { subOrder: { order: { customerId: customer.id } } },
-      }),
+      prisma.rmaRequest.count({ where: whereClause }),
     ]);
 
     res.status(200).json({
@@ -277,6 +363,16 @@ router.get('/:rmaId', auth, async (req: Request, res: Response): Promise<void> =
     const rma = await prisma.rmaRequest.findUnique({
       where: { id: req.params.rmaId as string },
       include: {
+        lineItem: {
+          select: {
+            productName: true,
+            sku: true,
+            quantity: true,
+            unitPrice: true,
+            gstAmount: true,
+            returnedQty: true,
+          },
+        },
         subOrder: {
           include: {
             order: {
@@ -373,24 +469,26 @@ router.put('/:rmaId/inspect', auth, async (req: Request, res: Response): Promise
 /**
  * PUT /:rmaId/resolve
  * Admin: resolve RMA (REFUND or REPLACEMENT).
+ * On REFUND: auto-calculates refund from returnQty × unitPrice + proportional GST,
+ *            fires Razorpay partial refund, updates OrderLineItem.returnedQty atomically.
  * Clears EXCEPTION_HOLD if no other open RMAs remain for the sub-order.
  */
 router.put('/:rmaId/resolve', auth, requireRoles.admin, async (req: Request, res: Response): Promise<void> => {
   const parsed = ResolveRmaSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ success: false, errors: parsed.error.errors }); return; }
 
-  if (parsed.data.resolutionType === 'REFUND' && !parsed.data.resolutionAmt) {
-    res.status(400).json({ success: false, error: 'resolutionAmt is required for REFUND resolution' });
-    return;
-  }
-
   try {
     const rma = await prisma.rmaRequest.findUnique({
       where: { id: req.params.rmaId as string },
       include: {
+        lineItem: true,
         subOrder: {
           include: {
-            order: { include: { customer: { select: { userId: true } } } },
+            order: {
+              include: {
+                customer: { select: { userId: true } },
+              },
+            },
             vendor: { select: { userId: true } },
             rmaRequests: {
               where: {
@@ -415,22 +513,75 @@ router.put('/:rmaId/resolve', auth, requireRoles.admin, async (req: Request, res
         ? RmaStatus.REFUND_APPROVED
         : RmaStatus.REPLACEMENT_APPROVED;
 
+    let razorpayRefundId: string | undefined;
+    let finalRefundAmt: Decimal | undefined;
+
+    // ── REFUND path: auto-calculate + fire Razorpay ───────────────────────
+    if (parsed.data.resolutionType === 'REFUND') {
+      if (!rma.lineItem) {
+        res.status(400).json({ success: false, error: 'No line item linked to this RMA — cannot auto-calculate refund' });
+        return;
+      }
+
+      // Use stored estimatedRefund if available, else recalculate
+      if (rma.estimatedRefund) {
+        finalRefundAmt = new Decimal(rma.estimatedRefund.toString());
+      } else {
+        finalRefundAmt = calcPartialRefund({
+          returnQty: rma.returnQty,
+          qty: rma.lineItem.quantity,
+          unitPrice: new Decimal(rma.lineItem.unitPrice.toString()),
+          gstAmount: new Decimal(rma.lineItem.gstAmount.toString()),
+        });
+      }
+
+      // Fire Razorpay partial refund (best-effort — don't fail resolve if Razorpay errors)
+      const razorpayPaymentId = rma.subOrder.order.razorpayPaymentId;
+      if (razorpayPaymentId) {
+        try {
+          const rzp = getRazorpay();
+          const refundAmtPaise = finalRefundAmt.times(100).toFixed(0);
+          const refund = await rzp.payments.refund(razorpayPaymentId, {
+            amount: parseInt(refundAmtPaise, 10),
+            notes: {
+              rmaNumber: rma.rmaNumber,
+              rmaId: rma.id,
+              lineItemId: rma.lineItemId ?? '',
+              returnQty: String(rma.returnQty),
+            },
+          });
+          razorpayRefundId = refund.id;
+        } catch (rzpErr) {
+          // Log but do not block — Admin can retry refund manually
+          console.error('[returns/resolve] Razorpay refund error (non-blocking):', rzpErr);
+        }
+      }
+    }
+
+    // ── Atomic DB transaction ─────────────────────────────────────────────
     await prisma.$transaction(async (tx) => {
-      // Update RMA
+      // Update RMA record
       await tx.rmaRequest.update({
         where: { id: rma.id },
         data: {
           status: resolvedStatus,
           resolutionType: parsed.data.resolutionType,
-          resolutionAmt: parsed.data.resolutionAmt
-            ? new Decimal(parsed.data.resolutionAmt).toFixed(2)
-            : undefined,
+          resolutionAmt: finalRefundAmt ? finalRefundAmt.toFixed(2) : rma.estimatedRefund,
+          razorpayRefundId: razorpayRefundId ?? null,
           resolvedAt: new Date(),
           inspectionNotes: parsed.data.notes
             ? `${rma.inspectionNotes ?? ''}\n[Resolution] ${parsed.data.notes}`.trim()
             : rma.inspectionNotes,
         },
       });
+
+      // For REFUND: increment returnedQty on the line item
+      if (parsed.data.resolutionType === 'REFUND' && rma.lineItemId && rma.returnQty > 0) {
+        await tx.orderLineItem.update({
+          where: { id: rma.lineItemId },
+          data: { returnedQty: { increment: rma.returnQty } },
+        });
+      }
 
       // No remaining open RMAs — potentially lift the exception hold
       if (rma.subOrder.rmaRequests.length === 0) {
@@ -455,14 +606,15 @@ router.put('/:rmaId/resolve', auth, requireRoles.admin, async (req: Request, res
     // Notify customer (best-effort)
     try {
       if (rma.subOrder.order.customer.userId) {
+        const refundStr = finalRefundAmt ? `₹${finalRefundAmt.toFixed(2)}` : 'the applicable amount';
         await sendNotification(
           rma.subOrder.order.customer.userId,
           NotificationType.RETURN_INITIATED,
           `Return resolved: ${parsed.data.resolutionType}`,
           parsed.data.resolutionType === 'REFUND'
-            ? `Your return (${rma.rmaNumber}) has been approved. A refund of ₹${parsed.data.resolutionAmt} will be processed.`
+            ? `Your return (${rma.rmaNumber}) has been approved. A refund of ${refundStr} has been initiated to your original payment method and will reflect in 5-7 business days.`
             : `Your return (${rma.rmaNumber}) has been approved. A replacement will be shipped shortly.`,
-          { rmaId: rma.id, resolutionType: parsed.data.resolutionType }
+          { rmaId: rma.id, resolutionType: parsed.data.resolutionType, refundAmt: finalRefundAmt?.toFixed(2) }
         );
       }
     } catch (notifyErr) {
@@ -472,7 +624,13 @@ router.put('/:rmaId/resolve', auth, requireRoles.admin, async (req: Request, res
     res.status(200).json({
       success: true,
       message: `RMA resolved as ${parsed.data.resolutionType}`,
-      data: { rmaId: rma.id, rmaNumber: rma.rmaNumber, status: resolvedStatus },
+      data: {
+        rmaId: rma.id,
+        rmaNumber: rma.rmaNumber,
+        status: resolvedStatus,
+        resolutionAmt: finalRefundAmt?.toFixed(2) ?? null,
+        razorpayRefundId: razorpayRefundId ?? null,
+      },
     });
   } catch (err) {
     console.error('[PUT /returns/:rmaId/resolve]', err);

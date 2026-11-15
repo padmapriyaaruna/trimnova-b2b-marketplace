@@ -667,8 +667,9 @@ model OrderLineItem {
   returnedQty      Int              @default(0)
   createdAt        DateTime         @default(now())
 
-  subOrder SubOrder @relation(fields: [subOrderId], references: [id])
-  product  Product  @relation(fields: [productId], references: [id])
+  subOrder    SubOrder     @relation(fields: [subOrderId], references: [id])
+  product     Product      @relation(fields: [productId], references: [id])
+  rmaRequests RmaRequest[]
 
   @@map("order_line_items")
 }
@@ -678,21 +679,26 @@ model OrderLineItem {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model RmaRequest {
-  id              String       @id @default(cuid())
-  rmaNumber       String       @unique // RMA-2026-00001
-  subOrderId      String
-  reason          ReturnReason
-  description     String?
-  evidenceUrls    String[]
-  status          RmaStatus    @default(INITIATED)
-  inspectionNotes String?
-  resolutionType  String?      // REFUND, REPLACEMENT
-  resolutionAmt   Decimal?     @db.Decimal(12,2)
-  resolvedAt      DateTime?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  id               String       @id @default(cuid())
+  rmaNumber        String       @unique // RMA-2026-00001
+  subOrderId       String
+  lineItemId       String?      // Which specific line item is being returned
+  returnQty        Int          @default(0) // Quantity being returned (0 = whole sub-order)
+  estimatedRefund  Decimal?     @db.Decimal(12,2) // Auto-calculated: returnQty × unitPrice + proportional GST
+  razorpayRefundId String?      // Filled on approval when refund fires
+  reason           ReturnReason
+  description      String?
+  evidenceUrls     String[]
+  status           RmaStatus    @default(INITIATED)
+  inspectionNotes  String?
+  resolutionType   String?      // REFUND, REPLACEMENT
+  resolutionAmt    Decimal?     @db.Decimal(12,2)
+  resolvedAt       DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
-  subOrder SubOrder @relation(fields: [subOrderId], references: [id])
+  subOrder SubOrder       @relation(fields: [subOrderId], references: [id])
+  lineItem OrderLineItem? @relation(fields: [lineItemId], references: [id])
 
   @@map("rma_requests")
 }
