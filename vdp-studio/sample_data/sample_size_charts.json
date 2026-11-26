@@ -1,0 +1,41 @@
+[
+  {
+    "id": "mens_tshirt",
+    "name": "Men's T-Shirt",
+    "category": "mens_tshirt",
+    "sizes": {
+      "XS": { "chest_cm": "86-91", "length_cm": "68", "shoulder_cm": "41" },
+      "S":  { "chest_cm": "91-96", "length_cm": "70", "shoulder_cm": "43" },
+      "M":  { "chest_cm": "96-101","length_cm": "72", "shoulder_cm": "45" },
+      "L":  { "chest_cm": "101-106","length_cm": "74","shoulder_cm": "47" },
+      "XL": { "chest_cm": "106-111","length_cm": "76","shoulder_cm": "49" },
+      "XXL":{ "chest_cm": "111-116","length_cm": "78","shoulder_cm": "51" }
+    }
+  },
+  {
+    "id": "womens_kurta",
+    "name": "Women's Kurta",
+    "category": "womens_kurta",
+    "sizes": {
+      "XS": { "chest_cm": "80-84", "length_cm": "42", "waist_cm": "64-68" },
+      "S":  { "chest_cm": "84-88", "length_cm": "43", "waist_cm": "68-72" },
+      "M":  { "chest_cm": "88-92", "length_cm": "44", "waist_cm": "72-76" },
+      "L":  { "chest_cm": "92-96", "length_cm": "45", "waist_cm": "76-80" },
+      "XL": { "chest_cm": "96-100","length_cm": "46", "waist_cm": "80-84" },
+      "XXL":{ "chest_cm": "100-104","length_cm":"47", "waist_cm": "84-88" }
+    }
+  },
+  {
+    "id": "kids_denim",
+    "name": "Kids Denim",
+    "category": "kids_denim",
+    "sizes": {
+      "XS": { "waist_cm": "52",  "inseam_cm": "46", "length_cm": "72" },
+      "S":  { "waist_cm": "54",  "inseam_cm": "50", "length_cm": "78" },
+      "M":  { "waist_cm": "56",  "inseam_cm": "54", "length_cm": "84" },
+      "L":  { "waist_cm": "58",  "inseam_cm": "58", "length_cm": "90" },
+      "XL": { "waist_cm": "62",  "inseam_cm": "62", "length_cm": "96" },
+      "XXL":{ "waist_cm": "66",  "inseam_cm": "66", "length_cm": "102" }
+    }
+  }
+]

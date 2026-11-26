@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 400 600" width="400" height="600">
+
+  <!-- Background -->
+  <rect width="400" height="600" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Brand header band -->
+  <rect x="0" y="0" width="400" height="80" fill="#0F172A"/>
+  <text x="200" y="38" font-family="Arial, Helvetica, sans-serif" font-size="28"
+        font-weight="bold" fill="#FFFFFF" text-anchor="middle">TrimNova</text>
+  <text x="200" y="62" font-family="Arial, Helvetica, sans-serif" font-size="11"
+        fill="#94A3B8" text-anchor="middle" letter-spacing="4">QUALITY APPAREL</text>
+
+  <!-- Style number area -->
+  <rect x="20" y="96" width="360" height="36" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="30" y="113" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#64748B" font-weight="bold">STYLE NO.</text>
+  <text id="style_no" x="30" y="128" font-family="Courier New, monospace" font-size="13"
+        fill="#0F172A" font-weight="bold">TNV-PLACEHOLDER</text>
+
+  <!-- Brand / Season row -->
+  <text x="30" y="158" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#94A3B8">BRAND</text>
+  <text id="brand" x="30" y="174" font-family="Arial, Helvetica, sans-serif" font-size="12"
+        fill="#1E293B" font-weight="bold">BRAND_PLACEHOLDER</text>
+  <text x="210" y="158" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#94A3B8">SEASON</text>
+  <text id="season" x="210" y="174" font-family="Arial, Helvetica, sans-serif" font-size="12"
+        fill="#1E293B" font-weight="bold">SEASON_PLACEHOLDER</text>
+
+  <!-- Color / Fabric row -->
+  <text x="30" y="200" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#94A3B8">COLOR</text>
+  <text id="color" x="30" y="216" font-family="Arial, Helvetica, sans-serif" font-size="12"
+        fill="#1E293B">COLOR_PLACEHOLDER</text>
+  <text x="210" y="200" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#94A3B8">FABRIC COMPOSITION</text>
+  <text id="fabric" x="210" y="216" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#1E293B">FABRIC_PLACEHOLDER</text>
+
+  <!-- Divider -->
+  <line x1="20" y1="232" x2="380" y2="232" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- SIZE MATRIX header -->
+  <text x="200" y="254" font-family="Arial, Helvetica, sans-serif" font-size="11"
+        fill="#64748B" text-anchor="middle" font-weight="bold" letter-spacing="2">SIZE GUIDE</text>
+
+  <!-- Size matrix table -->
+  <!-- Header row: size labels XS S M L XL XXL -->
+  <g id="size_matrix_header" transform="translate(20, 268)">
+    <rect width="360" height="24" fill="#1E293B" rx="4"/>
+    <text x="30" y="16" font-family="Arial" font-size="10" fill="#94A3B8" font-weight="bold">SIZE</text>
+    <text x="90"  y="16" font-family="Arial" font-size="11" fill="#FFFFFF" font-weight="bold" text-anchor="middle">XS</text>
+    <text x="130" y="16" font-family="Arial" font-size="11" fill="#FFFFFF" font-weight="bold" text-anchor="middle">S</text>
+    <text x="170" y="16" font-family="Arial" font-size="11" fill="#FFFFFF" font-weight="bold" text-anchor="middle">M</text>
+    <text x="210" y="16" font-family="Arial" font-size="11" fill="#FFFFFF" font-weight="bold" text-anchor="middle">L</text>
+    <text x="258" y="16" font-family="Arial" font-size="11" fill="#FFFFFF" font-weight="bold" text-anchor="middle">XL</text>
+    <text x="318" y="16" font-family="Arial" font-size="11" fill="#FFFFFF" font-weight="bold" text-anchor="middle">XXL</text>
+  </g>
+
+  <!-- Measurement row (chest_cm) -->
+  <g id="size_matrix_row1" transform="translate(20, 292)">
+    <rect width="360" height="28" fill="#F8FAFC" rx="0"/>
+    <text x="6" y="18" font-family="Arial" font-size="9" fill="#64748B">CHEST (cm)</text>
+    <text id="size_xs_chest" x="90" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_s_chest"  x="130" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_m_chest"  x="170" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_l_chest"  x="210" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_xl_chest" x="258" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_xxl_chest" x="318" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+  </g>
+
+  <!-- Measurement row (length_cm) -->
+  <g id="size_matrix_row2" transform="translate(20, 320)">
+    <rect width="360" height="28" fill="#FFFFFF" rx="0"/>
+    <text x="6" y="18" font-family="Arial" font-size="9" fill="#64748B">LENGTH (cm)</text>
+    <text id="size_xs_length" x="90"  y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_s_length"  x="130" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_m_length"  x="170" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_l_length"  x="210" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_xl_length" x="258" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+    <text id="size_xxl_length" x="318" y="18" font-family="Arial" font-size="9" fill="#374151" text-anchor="middle">—</text>
+  </g>
+
+  <!-- Active size highlight band (behind the size header cells) -->
+  <!-- These highlight boxes become visible="visible" for the active size, all others hidden -->
+  <rect id="highlight_XS"  x="68"  y="268" width="40"  height="80" rx="2" fill="#4F46E5" opacity="0.15" visibility="hidden"/>
+  <rect id="highlight_S"   x="108" y="268" width="40"  height="80" rx="2" fill="#4F46E5" opacity="0.15" visibility="hidden"/>
+  <rect id="highlight_M"   x="148" y="268" width="44"  height="80" rx="2" fill="#4F46E5" opacity="0.15" visibility="hidden"/>
+  <rect id="highlight_L"   x="192" y="268" width="44"  height="80" rx="2" fill="#4F46E5" opacity="0.15" visibility="hidden"/>
+  <rect id="highlight_XL"  x="236" y="268" width="52"  height="80" rx="2" fill="#4F46E5" opacity="0.15" visibility="hidden"/>
+  <rect id="highlight_XXL" x="288" y="268" width="52"  height="80" rx="2" fill="#4F46E5" opacity="0.15" visibility="hidden"/>
+
+  <!-- Divider -->
+  <line x1="20" y1="358" x2="380" y2="358" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Active size display - large prominent code -->
+  <text x="200" y="388" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#94A3B8" text-anchor="middle" font-weight="bold" letter-spacing="2">SELECTED SIZE</text>
+  <text id="size_code" x="200" y="430" font-family="Arial, Helvetica, sans-serif" font-size="52"
+        fill="#0F172A" text-anchor="middle" font-weight="900">M</text>
+
+  <!-- Active size cm measurement -->
+  <text x="200" y="448" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#94A3B8" text-anchor="middle">CHEST</text>
+  <text id="size_cm" x="200" y="466" font-family="Arial, Helvetica, sans-serif" font-size="14"
+        fill="#4F46E5" text-anchor="middle" font-weight="bold">96-101 cm</text>
+
+  <!-- Divider -->
+  <line x1="20" y1="478" x2="380" y2="478" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Care + Origin row -->
+  <text x="30" y="498" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#94A3B8">CARE</text>
+  <text id="care_code" x="30" y="512" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#374151">30°C Gentle</text>
+  <text x="210" y="498" font-family="Arial, Helvetica, sans-serif" font-size="9" fill="#94A3B8">MADE IN</text>
+  <text id="country_of_origin" x="210" y="512" font-family="Arial, Helvetica, sans-serif" font-size="10"
+        fill="#374151">India</text>
+
+  <!-- EAN-13 Barcode placeholder rectangle -->
+  <!-- This rect gets replaced by the generated vector EAN-13 SVG during batch generation -->
+  <rect id="ean_code" x="60" y="530" width="280" height="60"
+        fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" rx="4"
+        data-field-type="EAN-13 Barcode Slot"/>
+  <text x="200" y="558" font-family="Arial" font-size="10" fill="#94A3B8"
+        text-anchor="middle" id="ean_placeholder_label">EAN-13 BARCODE</text>
+  <text x="200" y="574" font-family="Courier New, monospace" font-size="9" fill="#CBD5E1"
+        text-anchor="middle">0000000000000</text>
+
+</svg>

@@ -1,0 +1,35 @@
+version: "3.9"
+
+services:
+  # VDP Studio Python backend
+  vdp-backend:
+    build:
+      context: ./vdp-studio/backend
+      dockerfile: Dockerfile
+    container_name: vdp-studio-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./vdp-studio/backend:/app
+      - ./vdp-studio/sample_data:/app/sample_data
+      - vdp_outputs:/app/outputs
+      - vdp_uploads:/app/uploads
+    environment:
+      - DATABASE_URL=sqlite:////app/data/vdp_studio.db
+    restart: unless-stopped
+
+  # Existing Node.js marketplace backend
+  marketplace-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.marketplace
+    container_name: trimnova-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+
+volumes:
+  vdp_outputs:
+  vdp_uploads:

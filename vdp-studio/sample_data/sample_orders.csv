@@ -1,0 +1,11 @@
+style_no,garment_category,size_code,ean_code,brand,season,color,fabric,care_code,country_of_origin
+TNV-TS-001,mens_tshirt,M,8901234567897,TrimNova,Summer 2026,Navy Blue,100% Cotton,30°C Gentle,India
+TNV-TS-002,mens_tshirt,L,8901234567903,TrimNova,Summer 2026,White,100% Cotton,30°C Gentle,India
+TNV-TS-003,mens_tshirt,XL,8901234567910,TrimNova,Summer 2026,Black,100% Cotton,30°C Gentle,India
+TNV-KU-001,womens_kurta,S,8901234567927,TrimNova,Festive 2026,Coral Red,65% Poly 35% Cotton,Hand Wash Cold,India
+TNV-KU-002,womens_kurta,M,8901234567934,TrimNova,Festive 2026,Emerald Green,65% Poly 35% Cotton,Hand Wash Cold,India
+TNV-KU-003,womens_kurta,XL,8901234567941,TrimNova,Festive 2026,Ivory,65% Poly 35% Cotton,Hand Wash Cold,India
+TNV-DJ-001,kids_denim,S,8901234567958,TrimNova,Winter 2026,Indigo,99% Cotton 1% Spandex,Machine Wash 30°C,India
+TNV-DJ-002,kids_denim,M,8901234567965,TrimNova,Winter 2026,Dark Blue,99% Cotton 1% Spandex,Machine Wash 30°C,India
+TNV-DJ-003,kids_denim,L,8901234567972,TrimNova,Winter 2026,Black,99% Cotton 1% Spandex,Machine Wash 30°C,India
+TNV-TS-004,mens_tshirt,XXL,8901234567989,TrimNova,Summer 2026,Charcoal,100% Cotton,30°C Gentle,India

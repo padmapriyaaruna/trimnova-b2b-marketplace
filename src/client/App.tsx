@@ -67,6 +67,7 @@ const CouponManager           = lazy(() => import('./pages/admin/CouponManager')
 const SettlementManager       = lazy(() => import('./pages/admin/SettlementManager'));
 const AdminVendorList         = lazy(() => import('./pages/admin/AdminVendorList'));
 const PlatformConfig          = lazy(() => import('./pages/admin/PlatformConfig'));
+const VdpStudioPage           = lazy(() => import('./pages/admin/VdpStudioPage'));
 
 // Finance portal (Preparer + Approver)
 const FinancePortal           = lazy(() => import('./pages/finance/FinancePortal'));
@@ -193,6 +194,7 @@ export default function App() {
             <Route path="settlements" element={<SettlementManager />} />
             <Route path="vendors"     element={<AdminVendorList />} />
             <Route path="config"      element={<PlatformConfig />} />
+            <Route path="labels/vdp-studio" element={<VdpStudioPage />} />
           </Route>
 
           {/* Finance portal (Preparer + Approver) */}

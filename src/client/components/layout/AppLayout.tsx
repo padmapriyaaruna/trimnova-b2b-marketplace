@@ -62,6 +62,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: '/admin/settlements', icon: <Banknote        className="w-4 h-4" />, label: 'Settlements'  },
   { to: '/admin/vendors',     icon: <Users           className="w-4 h-4" />, label: 'Vendors'      },
   { to: '/admin/config',      icon: <Sliders         className="w-4 h-4" />, label: 'Platform Cfg' },
+  { to: '/admin/labels/vdp-studio', icon: <Tag       className="w-4 h-4" />, label: 'VDP Label Studio' },
 ];
 
 const FINANCE_NAV: NavItem[] = [

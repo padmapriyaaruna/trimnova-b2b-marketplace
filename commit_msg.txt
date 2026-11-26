@@ -1,24 +1,13 @@
-feat: registration fee gate in KYC Module 01 + Approver invite-only
+feat: VDP Studio — open-source label & tag VDP with FastAPI + EAN-13 + size charts
 
-Vendor Onboarding — Module 01 (KYC & Compliance):
-- Added REG_FEE = ₹5,000 payment gate: clicking "Next" after certificate
-  upload now opens a Razorpay payment modal before proceeding to Module 02
-- Payment modal shows itemised breakdown: ₹5,000 + 18% IGST = ₹5,900 total
-  with an amber info box explaining this is non-refundable and separate from
-  the annual plan fee
-- "Pay & Proceed to Module 02" button (indigo) shown before payment
-- After successful payment, button changes to emerald "Submit for Review →"
-  and a success strip appears confirming fee is paid
-- Vendor cannot proceed to Module 02 without completing registration payment
-- Added modal.ondismiss to RazorpayOptions interface to fix TS2353 error
-
-Vendor Onboarding — Module 03 (TrimInsta & Payment):
-- Removed Registration Fee from Module 03 invoice calculation (subtotal
-  now = planFee + trimInstaMonthly only)
-- Registration Fee line in invoice replaced with a "Paid in Module 01" badge
-  so vendor knows it was already collected
-
-Auth Page:
-- Approver tab is now invite-only (no registration card shown)
-- Info banner: "Approver accounts are created by Admin only"
-- Grid layout collapses to single column for Approver, Admin, Finance, Support
+- vdp-studio/backend: FastAPI + lxml + python-barcode + CairoSVG + SQLite/SQLAlchemy
+- 3 routers: templates, size-charts, jobs (batch generation with background tasks)
+- EAN-13 vector barcode injection via python-barcode SVGWriter (true vector, no fonts)
+- Size chart CRUD with matrix highlight logic (highlight_{SIZE} visibility toggling)
+- Batch CSV/XLSX ingestion: per-row SVG clone, text injection, barcode slot replacement
+- PDF export: CairoSVG primary, PyMuPDF fallback; ZIP archive download
+- Sample data: sample_garment_tag.svg, sample_orders.csv, sample_size_charts.json
+- pytest test suite: 10 tests covering EAN-13, normalization, size injection, barcode injection, PDF export
+- Dockerfile + docker-compose.vdp.yml for containerized deployment
+- Frontend: VdpStudioPage.tsx (3-tab workflow — Template Studio, Size Charts, Batch Generate)
+- Route wired into /admin/labels/vdp-studio + ADMIN_NAV sidebar entry
