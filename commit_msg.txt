@@ -1,11 +1,16 @@
-fix: remove Inkscape from VDP Docker build (too large for Render)
+fix: Neon DB reconnection + VDP upload name field
 
-- vdp-studio/backend/Dockerfile: removed inkscape from apt-get install
-  (Inkscape ~300MB + X11 deps causes exit code 100 on Render's builder)
-  Kept: libcairo2, libpango, libgdk-pixbuf2 for CairoSVG PDF export
-- svg_utils.py: inkscape_convert_to_svg() now checks if Inkscape binary
-  exists first; raises clear RuntimeError if not installed
-- templates.py: catches FileNotFoundError + "not installed" RuntimeError
-  returns HTTP 422 with helpful message to upload SVG instead
-- CustomerTemplateStudio.tsx: updated upload hint to show SVG is recommended
-  on cloud; PDF/AI/EPS still accepted when Inkscape is available locally
+- src/server/lib/prisma.ts: add $use middleware that auto-retries once on
+  Neon "kind: Closed" / ECONNRESET / P1001/P1002/P1017 connection errors.
+  Calls $disconnect + $connect before retry so Prisma gets a fresh connection.
+  Eliminates "Error in PostgreSQL connection: Error { kind: Closed }" on Render.
+
+- src/client/pages/marketplace/CustomerTemplateStudio.tsx: append 'name'
+  field to upload FormData (FastAPI endpoint requires it as Form field).
+  Fixes "Failed to fetch" / 422 Unprocessable Entity on template upload.
+
+- vdp-studio/backend/app/routers/templates.py: make 'name' Form field
+  Optional (defaults to filename stem) so upload never fails on missing name.
+
+- vdp-studio/backend/app/svg_utils.py: inkscape_convert_to_svg checks for
+  Inkscape binary before running, returns clear error if not installed.

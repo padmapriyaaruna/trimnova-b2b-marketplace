@@ -37,15 +37,16 @@ class TemplateUpdateBody(BaseModel):
 @router.post("/upload")
 async def upload_template(
     file: UploadFile = File(...),
-    name: str = Form(...),
+    name: Optional[str] = Form(None),
     db: Session = Depends(get_db),
 ):
     """
     Accept SVG / PDF / EPS / AI file.
-    Convert non-SVG via Inkscape CLI, then normalize with lxml.
+    Convert non-SVG via Inkscape CLI (if available), then normalize with lxml.
     """
     content = await file.read()
     filename = file.filename or "upload"
+    template_name = name or filename.rsplit(".", 1)[0] or "Untitled Template"
     ext = Path(filename).suffix.lower().lstrip(".")
 
     if ext == "svg":
@@ -95,7 +96,7 @@ async def upload_template(
 
     template = Template(
         id=str(uuid.uuid4()),
-        name=name,
+        name=template_name,
         original_filename=filename,
         svg_content=svg_str,
         field_manifest={},

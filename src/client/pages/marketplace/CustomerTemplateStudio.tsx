@@ -137,6 +137,7 @@ export default function CustomerTemplateStudio() {
     try {
       const form = new FormData();
       form.append('file', file);
+      form.append('name', file.name.replace(/\.[^/.]+$/, '') || 'My Label Template');
       const res = await fetch(`${VDP_API}/api/templates/upload`, {
         method: 'POST',
         body: form,
