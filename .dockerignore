@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.gitignore
+*.md
+docker-compose*.yml
+docker-compose.vdp.yml
+vdp-studio
+.env.example
+prisma/migrations
+*.log
+.DS_Store
+Thumbs.db

@@ -10,7 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search, Tag, Layers, Package, Star, ChevronDown, ChevronRight,
   SlidersHorizontal, Zap, Truck, ShieldCheck, X, Filter,
-  CheckSquare, Square, Circle
+  CheckSquare, Square, Circle, Printer
 } from 'lucide-react';
 
 /* ─── Types ─────────────────────────────────────────────────────────────── */
@@ -454,7 +454,13 @@ export default function CustomerStorefront() {
             {CLASSIFICATIONS.map(cls => (
               <button
                 key={cls.id}
-                onClick={() => setSelectedClassification(prev => prev === cls.id ? null : cls.id)}
+                onClick={() => {
+                  if (cls.id === 'cls1') {
+                    navigate('/marketplace/labels');
+                  } else {
+                    setSelectedClassification(prev => prev === cls.id ? null : cls.id);
+                  }
+                }}
                 className={`group relative overflow-hidden rounded-2xl p-6 text-left transition-all duration-200
                   bg-gradient-to-br ${cls.bg} text-white shadow-card
                   hover:shadow-elevated hover:-translate-y-1 active:scale-[0.98]
@@ -463,6 +469,11 @@ export default function CustomerStorefront() {
                 <div className="mb-4 p-3 bg-white/20 rounded-xl w-fit">{cls.icon}</div>
                 <p className="font-black text-lg leading-tight">{cls.label}</p>
                 <p className="text-sm text-white/75 mt-1">{cls.subtitle}</p>
+                {cls.id === 'cls1' && (
+                  <span className="absolute top-3 right-3 bg-white/20 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    Custom Studio
+                  </span>
+                )}
                 <ChevronRight className="absolute bottom-4 right-4 w-5 h-5 text-white/50 group-hover:text-white transition-colors" />
               </button>
             ))}

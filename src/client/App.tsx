@@ -45,6 +45,7 @@ const CartPage                = lazy(() => import('./pages/marketplace/CartPage'
 const CustomerOrdersPage      = lazy(() => import('./pages/marketplace/CustomerOrdersPage'));
 const CustomerOrderDetailPage = lazy(() => import('./pages/marketplace/CustomerOrderDetailPage'));
 const RmaPortalPage           = lazy(() => import('./pages/marketplace/RmaPortalPage'));
+const CustomerTemplateStudio  = lazy(() => import('./pages/marketplace/CustomerTemplateStudio'));
 
 const VendorPortal            = lazy(() => import('./pages/vendor/VendorPortal'));
 const VendorDashboard         = lazy(() => import('./pages/vendor/VendorDashboard'));
@@ -142,6 +143,7 @@ export default function App() {
             <Route path="/marketplace/orders"         element={<CustomerOrdersPage />} />
             <Route path="/marketplace/orders/:id"     element={<CustomerOrderDetailPage />} />
             <Route path="/marketplace/rma"            element={<RmaPortalPage />} />
+            <Route path="/marketplace/labels"         element={<CustomerTemplateStudio />} />
           </Route>
 
           {/* Vendor portal */}

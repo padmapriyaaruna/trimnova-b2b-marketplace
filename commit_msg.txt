@@ -1,13 +1,12 @@
-feat: VDP Studio — open-source label & tag VDP with FastAPI + EAN-13 + size charts
+feat: Customer Template Studio under Labels & Tags (customer marketplace)
 
-- vdp-studio/backend: FastAPI + lxml + python-barcode + CairoSVG + SQLite/SQLAlchemy
-- 3 routers: templates, size-charts, jobs (batch generation with background tasks)
-- EAN-13 vector barcode injection via python-barcode SVGWriter (true vector, no fonts)
-- Size chart CRUD with matrix highlight logic (highlight_{SIZE} visibility toggling)
-- Batch CSV/XLSX ingestion: per-row SVG clone, text injection, barcode slot replacement
-- PDF export: CairoSVG primary, PyMuPDF fallback; ZIP archive download
-- Sample data: sample_garment_tag.svg, sample_orders.csv, sample_size_charts.json
-- pytest test suite: 10 tests covering EAN-13, normalization, size injection, barcode injection, PDF export
-- Dockerfile + docker-compose.vdp.yml for containerized deployment
-- Frontend: VdpStudioPage.tsx (3-tab workflow — Template Studio, Size Charts, Batch Generate)
-- Route wired into /admin/labels/vdp-studio + ADMIN_NAV sidebar entry
+- New page: CustomerTemplateStudio.tsx at /marketplace/labels
+- 6-step wizard: Upload Design → Preview → Map Fields → Enter Data → Generate → Download
+- Supports SVG/PDF/AI/EPS upload → VDP backend normalisation → SVG preview
+- Field mapping panel (Dynamic Text, EAN-13 Barcode Slot, Size Code, etc.)
+- CSV/Excel upload OR manual row-by-row data entry
+- Calls VDP backend to generate print-ready PDFs with injected barcodes
+- ZIP download of all generated label PDFs
+- Labels & Tags card in CustomerStorefront now navigates to /marketplace/labels
+- "Custom Studio" badge on the Labels & Tags classification card
+- Route added to App.tsx under /marketplace/labels (public marketplace)

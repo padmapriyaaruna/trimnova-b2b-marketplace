@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  # ─── TrimNova App (Express + Vite-built React) ─────────────────────────────
+  trimnova:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trimnova-app
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+    restart: unless-stopped
+
+  # ─── VDP Studio Python Backend ─────────────────────────────────────────────
+  vdp-studio:
+    build:
+      context: ./vdp-studio/backend
+      dockerfile: Dockerfile
+    container_name: trimnova-vdp
+    ports:
+      - "8001:8000"
+    volumes:
+      - vdp_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  vdp_data:
