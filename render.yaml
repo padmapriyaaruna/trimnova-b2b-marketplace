@@ -1,5 +1,7 @@
 # render.yaml — Render deployment configuration
 services:
+
+  # ─── 1. TrimNova Marketplace (Node.js + React) ───────────────────────────────
   - type: web
     name: trimnova-marketplace
     env: node
@@ -33,4 +35,17 @@ services:
         sync: false
       - key: VITE_RAZORPAY_KEY_ID
         sync: false
+      # Points the React frontend to the VDP backend service below
+      - key: VITE_VDP_API_URL
+        value: https://trimnova-vdp.onrender.com
 
+  # ─── 2. VDP Studio (Python FastAPI + Inkscape) ───────────────────────────────
+  - type: web
+    name: trimnova-vdp
+    env: docker
+    plan: free
+    dockerfilePath: vdp-studio/backend/Dockerfile
+    dockerContext: vdp-studio/backend
+    envVars:
+      - key: PORT
+        value: 8000

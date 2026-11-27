@@ -1,7 +1,5 @@
-"""
-Dockerfile for VDP Studio Python backend.
-Includes Inkscape CLI, system fonts, and all Python dependencies.
-"""
+# Dockerfile for VDP Studio Python backend.
+# Includes Inkscape CLI, system fonts, and all Python dependencies.
 FROM python:3.12-slim
 
 # Install system dependencies: Inkscape, Cairo, fonts
@@ -25,6 +23,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# PORT is injected by Render at runtime (default 8000 for local)
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
