@@ -302,8 +302,9 @@ export default function CustomerTemplateStudio() {
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-8">
             <h2 className="text-lg font-semibold text-slate-800 mb-1">Upload Your Label Design</h2>
             <p className="text-sm text-slate-500 mb-6">
-              Supported formats: <strong>SVG</strong>, <strong>PDF</strong>, <strong>AI</strong> (PDF-compatible), <strong>EPS</strong>.
-              The file will be converted to a normalised SVG automatically.
+              Supported formats: <strong>SVG</strong> (recommended), <strong>PDF</strong>, <strong>AI</strong>, <strong>EPS</strong>.
+              On the cloud deployment only <strong>SVG</strong> is supported — export SVG from Illustrator or any design tool.
+              The file will be normalised automatically.
             </p>
 
             {/* Drop zone */}

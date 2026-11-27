@@ -1,19 +1,17 @@
 # Dockerfile for VDP Studio Python backend.
-# Includes Inkscape CLI, system fonts, and all Python dependencies.
+# Inkscape is NOT included (too large for cloud build).
+# SVG upload works natively; PDF/AI/EPS requires Inkscape locally or via Docker.
 FROM python:3.12-slim
 
-# Install system dependencies: Inkscape, Cairo, fonts
+# Install only lightweight system dependencies for CairoSVG PDF export
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    inkscape \
     libcairo2 \
-    libcairo2-dev \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \
     libgdk-pixbuf2.0-0 \
     libffi-dev \
     shared-mime-info \
     fonts-dejavu-core \
-    fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

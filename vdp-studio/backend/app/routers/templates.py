@@ -57,19 +57,30 @@ async def upload_template(
             tmp_path = tmp.name
         try:
             svg_bytes = inkscape_convert_to_svg(tmp_path)
-        except RuntimeError as e:
+        except (RuntimeError, FileNotFoundError) as e:
+            msg = str(e)
+            if "not installed" in msg or isinstance(e, FileNotFoundError):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"Inkscape is not available on this server — SVG conversion of .{ext} files is not supported. "
+                        "Please upload your design as an SVG file. "
+                        "You can export SVG from Adobe Illustrator (File → Export → SVG) or any vector design tool."
+                    ),
+                )
             if ext == "ai":
                 raise HTTPException(
                     status_code=422,
                     detail=(
                         "Adobe Illustrator file is not PDF-compatible and could not be converted. "
                         "Please save the file as PDF-compatible AI, export as PDF, or export as SVG from Illustrator. "
-                        f"Inkscape error: {str(e)}"
+                        f"Detail: {msg}"
                     ),
                 )
-            raise HTTPException(status_code=422, detail=str(e))
+            raise HTTPException(status_code=422, detail=msg)
         finally:
-            os.unlink(tmp_path)
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
     else:
         raise HTTPException(
             status_code=400,

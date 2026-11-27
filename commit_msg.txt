@@ -1,10 +1,11 @@
-feat: deploy VDP Python backend as second Render service
+fix: remove Inkscape from VDP Docker build (too large for Render)
 
-- render.yaml: added trimnova-vdp Docker service (FastAPI + Inkscape)
-  - dockerfilePath: vdp-studio/backend/Dockerfile
-  - dockerContext: vdp-studio/backend
-  - PORT env var injected by Render
-- render.yaml: VITE_VDP_API_URL set to https://trimnova-vdp.onrender.com
-  so the React frontend connects to the deployed VDP backend
-- vdp-studio/backend/Dockerfile: fixed CMD to use ${PORT:-8000} at runtime
-  (removed --reload, supports Render's dynamic PORT injection)
+- vdp-studio/backend/Dockerfile: removed inkscape from apt-get install
+  (Inkscape ~300MB + X11 deps causes exit code 100 on Render's builder)
+  Kept: libcairo2, libpango, libgdk-pixbuf2 for CairoSVG PDF export
+- svg_utils.py: inkscape_convert_to_svg() now checks if Inkscape binary
+  exists first; raises clear RuntimeError if not installed
+- templates.py: catches FileNotFoundError + "not installed" RuntimeError
+  returns HTTP 422 with helpful message to upload SVG instead
+- CustomerTemplateStudio.tsx: updated upload hint to show SVG is recommended
+  on cloud; PDF/AI/EPS still accepted when Inkscape is available locally

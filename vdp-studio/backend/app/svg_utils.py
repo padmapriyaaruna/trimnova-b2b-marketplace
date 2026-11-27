@@ -184,7 +184,20 @@ def inkscape_convert_to_svg(input_path: str) -> bytes:
     """
     Use Inkscape CLI to convert .ai / .pdf / .eps → plain SVG.
     Returns SVG bytes.
+    Raises RuntimeError if Inkscape is not installed.
     """
+    # Check if Inkscape is available first
+    check = subprocess.run(
+        ["inkscape", "--version"],
+        capture_output=True,
+    )
+    if check.returncode != 0:
+        raise RuntimeError(
+            "Inkscape is not installed on this server. "
+            "Please upload an SVG file directly. "
+            "To convert PDF/AI/EPS files, install Inkscape locally and upload the resulting SVG."
+        )
+
     with tempfile.NamedTemporaryFile(suffix=".svg", delete=False) as tmp:
         out_path = tmp.name
 
